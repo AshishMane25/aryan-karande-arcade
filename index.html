@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Udata Firu – Flappy Bird</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@700&display=swap" rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+         :root {
+            --sky: #1a1a2e;
+            --accent: #f5a623;
+            --green: #00ff88;
+            --red: #ff4455;
+            --pixel: 'Press Start 2P', monospace;
+            --orb: 'Orbitron', sans-serif;
+        }
+        
+        body {
+            background: var(--sky);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            font-family: var(--pixel);
+            color: #fff;
+        }
+        
+        #stars {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .site-title {
+            font-family: var(--orb);
+            font-size: clamp(1.2rem, 3vw, 2rem);
+            letter-spacing: 0.3em;
+            color: var(--accent);
+            text-shadow: 0 0 20px var(--accent), 0 0 40px #f5a62355;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 10;
+            text-transform: uppercase;
+        }
+        
+        .subtitle {
+            font-size: 0.4rem;
+            letter-spacing: 0.2em;
+            color: #aaa;
+            margin-bottom: 18px;
+            position: relative;
+            z-index: 10;
+        }
+        
+        #game-wrapper {
+            position: relative;
+            z-index: 10;
+            border: 3px solid var(--accent);
+            box-shadow: 0 0 30px var(--accent), 0 0 60px #f5a62322, inset 0 0 20px #0004;
+            border-radius: 4px;
+        }
+        
+        #gameCanvas {
+            display: block;
+            background: transparent;
+        }
+        
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #0009;
+            backdrop-filter: blur(2px);
+            z-index: 30;
+            gap: 18px;
+        }
+        
+        .overlay.hidden {
+            display: none;
+        }
+        
+        .overlay h2 {
+            font-size: 1rem;
+            color: var(--accent);
+            text-shadow: 0 0 20px var(--accent);
+            text-align: center;
+            line-height: 1.8;
+        }
+        
+        .overlay p {
+            font-size: 0.45rem;
+            color: #ccc;
+            text-align: center;
+            line-height: 2;
+        }
+        
+        .btn {
+            font-family: var(--pixel);
+            font-size: 0.6rem;
+            padding: 12px 22px;
+            background: var(--accent);
+            color: #111;
+            border: none;
+            cursor: pointer;
+            border-radius: 2px;
+            box-shadow: 0 4px 0 #a07015, 0 0 20px var(--accent);
+            transition: transform 0.1s, box-shadow 0.1s;
+            pointer-events: all;
+            letter-spacing: 0.05em;
+        }
+        
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #a07015;
+        }
+        
+        .win-title {
+            color: var(--green) !important;
+            text-shadow: 0 0 20px var(--green) !important;
+        }
+        
+        .crash-title {
+            color: var(--red) !important;
+            text-shadow: 0 0 20px var(--red) !important;
+        }
+        
+        .funky-crash {
+            font-family: var(--orb);
+            font-size: clamp(0.9rem, 3.5vw, 1.3rem);
+            letter-spacing: 0.08em;
+            color: var(--red);
+            text-shadow: 0 0 12px var(--red), 3px 3px 0 #7a0010, 0 0 40px #ff000066;
+            text-align: center;
+            line-height: 1.6;
+            animation: glitchCrash 0.9s infinite;
+        }
+        
+        .funky-win {
+            font-family: var(--orb);
+            font-size: clamp(0.9rem, 3.5vw, 1.3rem);
+            letter-spacing: 0.1em;
+            background: linear-gradient(90deg, #00ff88, #f5a623, #00ccff, #ff44ff, #00ff88);
+            background-size: 300% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: rainbowSlide 1.2s linear infinite;
+            text-align: center;
+            line-height: 1.6;
+            filter: drop-shadow(0 0 8px #00ff8888);
+        }
+        
+        @keyframes glitchCrash {
+            0%,
+            100% {
+                transform: skewX(0deg) translateX(0);
+            }
+            20% {
+                transform: skewX(-4deg) translateX(-4px);
+            }
+            40% {
+                transform: skewX(4deg) translateX(4px);
+            }
+            60% {
+                transform: skewX(-2deg) translateX(-2px);
+            }
+            80% {
+                transform: skewX(2deg) translateX(2px);
+            }
+        }
+        
+        @keyframes rainbowSlide {
+            0% {
+                background-position: 0% center;
+            }
+            100% {
+                background-position: 300% center;
+            }
+        }
+        
+        #score-display {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.4rem;
+            color: #fff;
+            text-shadow: 0 3px 0 #0008, 0 0 10px #fff6;
+            z-index: 20;
+            pointer-events: none;
+        }
+        
+        #best-display {
+            position: absolute;
+            top: 44px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.45rem;
+            color: #aaa;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        
+        #sound-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 0.35rem;
+            color: var(--green);
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            z-index: 40;
+            background: #0008;
+            padding: 4px 7px;
+            border-radius: 2px;
+            border: 1px solid var(--green);
+            pointer-events: all;
+            font-family: var(--pixel);
+        }
+        
+        #now-playing {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.3rem;
+            color: #888;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        /* asset status bar */
+        
+        #asset-bar {
+            position: relative;
+            z-index: 10;
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+            font-size: 0.28rem;
+            color: #666;
+        }
+        
+        .asset-tag {
+            padding: 3px 7px;
+            border-radius: 2px;
+            border: 1px solid currentColor;
+        }
+        
+        .asset-tag.ok {
+            color: var(--green);
+        }
+        
+        .asset-tag.fb {
+            color: #f5a623;
+        }
+        
+        .note-float {
+            position: fixed;
+            font-size: 1.2rem;
+            animation: floatNote 1.2s ease-out forwards;
+            pointer-events: none;
+            z-index: 999;
+        }
+        
+        @keyframes floatNote {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-60px) scale(1.5);
+            }
+        }
+        
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            20% {
+                transform: translateX(-8px);
+            }
+            40% {
+                transform: translateX(8px);
+            }
+            60% {
+                transform: translateX(-5px);
+            }
+            80% {
+                transform: translateX(5px);
+            }
+        }
+        
+        .shake {
+            animation: shake 0.4s ease;
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="stars"></canvas>
+    <div class="site-title">✦ Udata Firu ✦</div>
+    <div class="subtitle">Aryan Karande Arcade</div>
+
+    <div id="game-wrapper">
+        <canvas id="gameCanvas" width="380" height="560"></canvas>
+        <div style="position:absolute;inset:0;pointer-events:none;">
+            <div id="score-display">0</div>
+            <div id="best-display">BEST: 0</div>
+            <button id="sound-btn" onclick="toggleMute()" style="pointer-events:all;">🔊 SFX ON</button>
+            <div id="now-playing"></div>
+
+            <!-- START -->
+            <div class="overlay" id="startOverlay">
+                <h2>🐦 FLAPPY<br>BIRD</h2>
+                <p>TAP or SPACE to flap<br>Score 10 points to WIN!</p>
+                <button class="btn" onclick="startGame()">▶ START</button>
+            </div>
+
+            <!-- CRASH -->
+            <div class="overlay hidden" id="crashOverlay">
+                <h2 class="crash-title">💥 </h2>
+                <div class="funky-crash">📋 NEET PAPER LEAK 📋</div>
+                <p id="crash-score-text">Score: 0</p>
+                <button class="btn" onclick="startGame()">↺ RETRY</button>
+            </div>
+
+            <!-- WIN -->
+            <div class="overlay hidden" id="winOverlay">
+                <h2 class="win-title">🏆 YOU WIN!</h2>
+                <div class="funky-win">🗳️ EVM HACK<br>SUCCESSFULLY 🗳️</div>
+                <p id="win-score-text">Score: 0</p>
+
+                <button class="btn" onclick="startGame()">▶ PLAY AGAIN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- asset status indicators -->
+    <div id="asset-bar">
+        <span class="asset-tag fb" id="tag-bird">🐦 bird: fallback</span>
+        <span class="asset-tag fb" id="tag-pillar">🏛️ pillar: fallback</span>
+        <span class="asset-tag fb" id="tag-fly">♪ flying: fallback</span>
+        <span class="asset-tag fb" id="tag-crash">💥 crash: fallback</span>
+        <span class="asset-tag fb" id="tag-win">🏆 win: fallback</span>
+    </div>
+
+    <script>
+        "use strict";
+
+        // ═══════════════════════════════════════════
+        //  ASSET PATHS  — edit filenames here if needed
+        // ═══════════════════════════════════════════
+        const ASSETS = {
+            bird: 'assets/images/bird.png',
+            pillar: 'assets/images/pillar.jpg', // ← YOUR PILLAR IMAGE
+            fly: 'assets/music/flying.mp3',
+            crash: 'assets/music/crash.mp3',
+            win: 'assets/music/win.mp3',
+        };
+
+        // ═══════════════════════════════════════════
+        //  ASSET LOADER  (with graceful fallback)
+        // ═══════════════════════════════════════════
+        let birdImg = null; // HTMLImageElement or null
+        let pillarImg = null; // HTMLImageElement or null — NEW
+        let audioFiles = {}; // { fly, crash, win } → HTMLAudioElement or null
+
+        function markTag(id, loaded) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.toggle('ok', loaded);
+            el.classList.toggle('fb', !loaded);
+            if (loaded) el.textContent = el.textContent.replace('fallback', 'loaded ✓');
+        }
+
+        function loadImage(src, onLoad) {
+            return new Promise(resolve => {
+                const img = new Image();
+                img.onload = () => {
+                    onLoad(img);
+                    resolve();
+                };
+                img.onerror = () => {
+                    resolve();
+                };
+                img.src = src + '?v=' + Date.now();
+            });
+        }
+
+        function loadBirdImage() {
+            return new Promise(resolve => {
+                const img = new Image();
+                img.onload = () => {
+                    birdImg = img;
+                    markTag('tag-bird', true);
+                    resolve();
+                };
+                img.onerror = () => {
+                    birdImg = null;
+                    markTag('tag-bird', false);
+                    resolve();
+                };
+                img.src = ASSETS.bird + '?v=' + Date.now();
+            });
+        }
+
+        // ── NEW: load pillar image ──────────────────
+        function loadPillarImage() {
+            return new Promise(resolve => {
+                const img = new Image();
+                img.onload = () => {
+                    pillarImg = img;
+                    markTag('tag-pillar', true);
+                    resolve();
+                };
+                img.onerror = () => {
+                    pillarImg = null;
+                    markTag('tag-pillar', false);
+                    resolve();
+                };
+                img.src = ASSETS.pillar + '?v=' + Date.now();
+            });
+        }
+
+        function loadAudio(key, tagId) {
+            return new Promise(resolve => {
+                const audio = new Audio();
+                const done = (ok) => {
+                    markTag(tagId, ok);
+                    resolve(ok ? audio : null);
+                };
+                audio.addEventListener('canplaythrough', () => done(true), {
+                    once: true
+                });
+                audio.addEventListener('error', () => done(false), {
+                    once: true
+                });
+                const t = setTimeout(() => done(false), 3000);
+                audio.addEventListener('canplaythrough', () => clearTimeout(t), {
+                    once: true
+                });
+                audio.preload = 'auto';
+                audio.src = ASSETS[key] + '?v=' + Date.now();
+                audio.load();
+            });
+        }
+
+        async function loadAllAssets() {
+            await loadBirdImage();
+            await loadPillarImage(); // ← load pillar alongside bird
+            const [fly, crash, win] = await Promise.all([
+                loadAudio('fly', 'tag-fly'),
+                loadAudio('crash', 'tag-crash'),
+                loadAudio('win', 'tag-win'),
+            ]);
+            audioFiles.fly = fly;
+            audioFiles.crash = crash;
+            audioFiles.win = win;
+            if (fly) {
+                fly.loop = true;
+                fly.volume = 0.8;
+            }
+            if (crash) {
+                crash.loop = false;
+                crash.volume = 0.9;
+            }
+            if (win) {
+                win.loop = false;
+                win.volume = 0.9;
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        //  FALLBACK WEB AUDIO (chiptune)
+        // ═══════════════════════════════════════════
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+        let chipNodes = [];
+        let chipInterval = null;
+
+        function getCtx() {
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function chipNote(freq, start, dur, type = 'square', vol = 0.13) {
+            const c = getCtx();
+            const o = c.createOscillator(),
+                g = c.createGain();
+            o.type = type;
+            o.frequency.value = freq;
+            g.gain.setValueAtTime(vol, start);
+            g.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.88);
+            o.connect(g);
+            g.connect(c.destination);
+            o.start(start);
+            o.stop(start + dur);
+            chipNodes.push(o);
+        }
+
+        function stopChip() {
+            chipNodes.forEach(n => {
+                try {
+                    n.stop();
+                } catch (e) {}
+            });
+            chipNodes = [];
+            clearInterval(chipInterval);
+            chipInterval = null;
+        }
+
+        const CHIP_FLY = [
+            [523, .12],
+            [587, .12],
+            [659, .12],
+            [784, .12],
+            [659, .12],
+            [587, .12],
+            [523, .12],
+            [440, .12],
+            [494, .12],
+            [587, .12],
+            [659, .12],
+            [784, .24],
+            [659, .12],
+            [784, .12],
+            [880, .12],
+            [784, .24],
+            [659, .12],
+            [587, .12],
+            [523, .12],
+            [440, .12],
+            [392, .12],
+            [440, .12],
+            [494, .12],
+            [523, .24]
+        ];
+        const CHIP_CRASH = [
+            [440, .15, 'sawtooth', .2],
+            [415, .15, 'sawtooth', .2],
+            [392, .15, 'sawtooth', .2],
+            [370, .2, 'sawtooth', .2],
+            [349, .15, 'sawtooth', .2],
+            [330, .2, 'sawtooth', .2],
+            [311, .15, 'sawtooth', .2],
+            [294, .3, 'sawtooth', .15],
+            [0, .15],
+            [262, .5, 'square', .1]
+        ];
+        const CHIP_WIN = [
+            [523, .1],
+            [523, .1],
+            [523, .1],
+            [523, .35],
+            [415, .1],
+            [466, .1],
+            [523, .1],
+            [466, .1],
+            [523, .5],
+            [587, .1],
+            [587, .1],
+            [587, .1],
+            [587, .35],
+            [523, .1],
+            [554, .1],
+            [587, .1],
+            [698, .8],
+            [784, .15],
+            [698, .15],
+            [659, .15],
+            [587, .15],
+            [523, .6]
+        ];
+
+        function playChipSeq(notes, loop) {
+            const c = getCtx();
+            const now = c.currentTime + 0.05;
+            const total = notes.reduce((s, n) => s + n[1], 0);
+
+            function sched(off) {
+                notes.forEach(([f, d, t, v]) => {
+                    if (f > 0) chipNote(f, now + off, d * 0.9, t || 'square', v || 0.13);
+                    off += d;
+                });
+                return off;
+            }
+            sched(0);
+            if (loop) chipInterval = setInterval(() => sched(c.currentTime - now + 0.05), total * 1000);
+        }
+
+        // ═══════════════════════════════════════════
+        //  AUDIO CONTROLLER
+        // ═══════════════════════════════════════════
+        let muted = false;
+        let currentTrack = null;
+
+        function stopAll() {
+            ['fly', 'crash', 'win'].forEach(k => {
+                if (audioFiles[k]) {
+                    audioFiles[k].pause();
+                    audioFiles[k].currentTime = 0;
+                }
+            });
+            currentTrack = null;
+            stopChip();
+            setNowPlaying('');
+        }
+
+        function playTrack(key, chipSeq, chipLoop, label) {
+            stopAll();
+            if (muted) return;
+            currentTrack = key;
+            setNowPlaying(label);
+            if (audioFiles[key]) {
+                try {
+                    audioFiles[key].currentTime = 0;
+                    audioFiles[key].play();
+                } catch (e) {
+                    playChipSeq(chipSeq, chipLoop);
+                }
+            } else {
+                playChipSeq(chipSeq, chipLoop);
+            }
+        }
+
+        function playFlyingMusic() {
+            playTrack('fly', CHIP_FLY, true, '♪ Flying Theme');
+        }
+
+        function playCrashMusic() {
+            playTrack('crash', CHIP_CRASH, false, '💥 Crash Theme');
+        }
+
+        function playWinMusic() {
+            playTrack('win', CHIP_WIN, false, '🏆 Victory Theme');
+        }
+
+        function setNowPlaying(t) {
+            document.getElementById('now-playing').textContent = t;
+        }
+
+        function toggleMute() {
+            muted = !muted;
+            const btn = document.getElementById('sound-btn');
+            if (muted) {
+                btn.textContent = '🔇 MUTED';
+                btn.style.color = 'var(--red)';
+                btn.style.borderColor = 'var(--red)';
+                stopAll();
+            } else {
+                btn.textContent = '🔊 SFX ON';
+                btn.style.color = 'var(--green)';
+                btn.style.borderColor = 'var(--green)';
+                if (gameState === 'playing') playFlyingMusic();
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        //  STARFIELD
+        // ═══════════════════════════════════════════
+        (function() {
+            const c = document.getElementById('stars');
+            const cx = c.getContext('2d');
+
+            function resize() {
+                c.width = innerWidth;
+                c.height = innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+            const stars = Array.from({
+                length: 120
+            }, () => ({
+                x: Math.random() * innerWidth,
+                y: Math.random() * innerHeight,
+                r: Math.random() * 1.4 + 0.3,
+                a: Math.random(),
+                s: Math.random() * 0.005 + 0.002
+            }));
+
+            function draw() {
+                cx.clearRect(0, 0, c.width, c.height);
+                stars.forEach(s => {
+                    s.a += s.s;
+                    cx.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(s.a));
+                    cx.fillStyle = '#fff';
+                    cx.beginPath();
+                    cx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    cx.fill();
+                });
+                cx.globalAlpha = 1;
+                requestAnimationFrame(draw);
+            }
+            draw();
+        })();
+
+        // ═══════════════════════════════════════════
+        //  GAME
+        // ═══════════════════════════════════════════
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width,
+            H = canvas.height;
+        const WIN_SCORE = 10;
+
+        let gameState = 'idle';
+        let score = 0,
+            bestScore = 0,
+            raf;
+        let frameCount = 0,
+            lastPipe = 0;
+
+        let bird = {};
+        let pipes = [],
+            particles = [];
+
+        const GRAVITY = 0.45;
+        const FLAP_POWER = -8.5;
+        const PIPE_W = 52;
+        const PIPE_GAP = 155;
+        const PIPE_SPEED = 2.8;
+        const PIPE_INTERVAL = 1500;
+
+        // ── Off-screen canvas for pillar image pattern ──
+        // We pre-render a flipped (upside-down) version once so top pipes look correct.
+        let pillarPatternCanvas = null;
+        let pillarPatternCanvasFlip = null;
+
+        function buildPillarCanvases() {
+            if (!pillarImg) return;
+
+            // Normal (for bottom pipe and cap)
+            pillarPatternCanvas = document.createElement('canvas');
+            pillarPatternCanvas.width = PIPE_W;
+            pillarPatternCanvas.height = pillarImg.height * (PIPE_W / pillarImg.width);
+            const pctx = pillarPatternCanvas.getContext('2d');
+            pctx.drawImage(pillarImg, 0, 0, PIPE_W, pillarPatternCanvas.height);
+
+            // Flipped vertically (for top pipe — so it looks right-side up)
+            pillarPatternCanvasFlip = document.createElement('canvas');
+            pillarPatternCanvasFlip.width = PIPE_W;
+            pillarPatternCanvasFlip.height = pillarPatternCanvas.height;
+            const fctx = pillarPatternCanvasFlip.getContext('2d');
+            fctx.translate(0, pillarPatternCanvas.height);
+            fctx.scale(1, -1);
+            fctx.drawImage(pillarPatternCanvas, 0, 0);
+        }
+
+        // ── DRAW HELPERS ──────────────────────────
+        function drawSky() {
+            const g = ctx.createLinearGradient(0, 0, 0, H);
+            g.addColorStop(0, '#0d0d1f');
+            g.addColorStop(.5, '#1a1a3a');
+            g.addColorStop(1, '#0d1f2d');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, W, H);
+        }
+
+        function drawGrid() {
+            ctx.save();
+            ctx.globalAlpha = .06;
+            ctx.strokeStyle = '#f5a623';
+            ctx.lineWidth = 1;
+            for (let y = H * .55; y < H; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(W, y);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = .04;
+            for (let x = 0; x < W; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, H * .55);
+                ctx.lineTo(x, H);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawGround() {
+            ctx.fillStyle = '#1a3a1a';
+            ctx.fillRect(0, H - 40, W, 40);
+            ctx.fillStyle = '#2ecc71';
+            ctx.fillRect(0, H - 42, W, 4);
+            ctx.fillStyle = '#1a9b58';
+            for (let x = (frameCount * PIPE_SPEED) % 40 - 40; x < W; x += 40)
+                ctx.fillRect(x, H - 38, 20, 4);
+        }
+
+        // ── PIPE DRAWING — image or fallback ──────
+        function drawPipeBody(x, y, w, h, useFlip) {
+            if (pillarImg && pillarPatternCanvas) {
+                // Tile the pillar image to fill the pipe height
+                const src = useFlip ? pillarPatternCanvasFlip : pillarPatternCanvas;
+                const tileH = src.height || 64;
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(x, y, w, h);
+                ctx.clip();
+                for (let ty = y; ty < y + h; ty += tileH) {
+                    ctx.drawImage(src, x, ty, w, tileH);
+                }
+                // Subtle edge darkening to give 3-D depth
+                const edge = ctx.createLinearGradient(x, 0, x + w, 0);
+                edge.addColorStop(0, 'rgba(0,0,0,0.35)');
+                edge.addColorStop(0.1, 'rgba(0,0,0,0.05)');
+                edge.addColorStop(0.9, 'rgba(0,0,0,0.05)');
+                edge.addColorStop(1, 'rgba(0,0,0,0.35)');
+                ctx.fillStyle = edge;
+                ctx.fillRect(x, y, w, h);
+                ctx.restore();
+            } else {
+                // Original green fallback
+                const grad = ctx.createLinearGradient(x, y, x + w, y);
+                grad.addColorStop(0, '#1a9b58');
+                grad.addColorStop(.4, '#2ecc71');
+                grad.addColorStop(1, '#1a9b58');
+                ctx.fillStyle = grad;
+                ctx.fillRect(x, y, w, h);
+            }
+        }
+
+        function drawPipeCap(x, y, w, h, isTop) {
+            if (pillarImg && pillarPatternCanvas) {
+                // Draw cap using the image (same tile, slightly wider)
+                const capX = x - 5;
+                const capW = w + 10;
+                const src = isTop ? pillarPatternCanvasFlip : pillarPatternCanvas;
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(capX, y, capW, h);
+                ctx.clip();
+                ctx.drawImage(src, capX, y, capW, Math.max(src.height || 64, h));
+                // Darker overlay so cap visually stands out
+                ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                ctx.fillRect(capX, y, capW, h);
+                // Top highlight line
+                ctx.fillStyle = 'rgba(255,255,255,0.12)';
+                ctx.fillRect(capX, isTop ? y + h - 4 : y, capW, 4);
+                ctx.restore();
+            } else {
+                // Original green cap fallback
+                ctx.fillStyle = '#27ae60';
+                ctx.fillRect(x - 5, y, w + 10, h);
+                ctx.fillStyle = '#2ecc71';
+                ctx.fillRect(x - 5, isTop ? y : y + h - 4, w + 10, 4);
+            }
+        }
+
+        function drawPipe(p) {
+            const {
+                x,
+                topH
+            } = p;
+            const bY = topH + PIPE_GAP;
+
+            // ── TOP pipe ──────────────────────────
+            drawPipeBody(x, 0, PIPE_W, topH, true /* flipped */ );
+            drawPipeCap(x, topH - 22, PIPE_W, 22, true);
+
+            // ── BOTTOM pipe ───────────────────────
+            drawPipeBody(x, bY, PIPE_W, H - bY - 40, false);
+            drawPipeCap(x, bY, PIPE_W, 22, false);
+
+            // Shared shine strip (always on top)
+            ctx.fillStyle = 'rgba(255,255,255,0.07)';
+            ctx.fillRect(x + 4, 0, 6, topH);
+            ctx.fillRect(x + 4, bY, 6, H - bY - 40);
+        }
+
+        function drawBirdSprite() {
+            const cx = bird.x + bird.w / 2,
+                cy = bird.y + bird.h / 2;
+            ctx.save();
+            ctx.translate(cx, cy);
+            const target = Math.min(Math.max(bird.vy * 3.5, -30), 90);
+            bird.angle += (target - bird.angle) * .18;
+            ctx.rotate(bird.angle * Math.PI / 180);
+
+            if (birdImg) {
+                ctx.shadowColor = 'rgba(255,215,0,0.6)';
+                ctx.shadowBlur = 16;
+                ctx.drawImage(birdImg, -bird.w / 2, -bird.h / 2, bird.w, bird.h);
+            } else {
+                ctx.shadowColor = '#ffd700';
+                ctx.shadowBlur = 18;
+                bird.wingPhase += 0.25;
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, bird.w / 2, bird.h / 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffec6e';
+                ctx.beginPath();
+                ctx.ellipse(2, 3, bird.w / 3.5, bird.h / 3.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#e6a800';
+                ctx.beginPath();
+                ctx.ellipse(-4, Math.sin(bird.wingPhase) * 6, 10, 6, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(8, -5, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#222';
+                ctx.beginPath();
+                ctx.arc(10, -5, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(11, -7, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ff8800';
+                ctx.beginPath();
+                ctx.moveTo(14, -2);
+                ctx.lineTo(22, 1);
+                ctx.lineTo(14, 4);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        // ── COLLISION ──────────────────────────────
+        function hitTest() {
+            const bx = bird.x + 6,
+                by = bird.y + 4,
+                bw = bird.w - 10,
+                bh = bird.h - 8;
+            if (bird.y + bird.h >= H - 40 || bird.y < 0) return true;
+            for (const p of pipes) {
+                if (bx + bw > p.x + 2 && bx < p.x + PIPE_W - 2)
+                    if (by < p.topH || by + bh > p.topH + PIPE_GAP) return true;
+            }
+            return false;
+        }
+
+        // ── PARTICLES ──────────────────────────────
+        function spawnFlap() {
+            for (let i = 0; i < 6; i++) particles.push({
+                x: bird.x,
+                y: bird.y + bird.h / 2,
+                vx: (Math.random() - .5) * 3 - 2,
+                vy: (Math.random() - .5) * 3 + 1,
+                life: 1,
+                r: Math.random() * 5 + 2,
+                color: `hsl(${Math.random()*40+40},100%,60%)`
+            });
+        }
+
+        function spawnConfetti() {
+            for (let i = 0; i < 50; i++) setTimeout(() => {
+                particles.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H * .5,
+                    vx: (Math.random() - .5) * 4,
+                    vy: Math.random() * 3 + 1,
+                    life: 1,
+                    r: Math.random() * 7 + 3,
+                    color: `hsl(${Math.random()*360},100%,60%)`
+                });
+            }, i * 25);
+        }
+
+        // ── NOTE EMOJI ─────────────────────────────
+        function spawnNote() {
+            const el = document.createElement('div');
+            el.className = 'note-float';
+            el.textContent = ['♪', '♫', '🎵', '🎶'][Math.floor(Math.random() * 4)];
+            const r = canvas.getBoundingClientRect();
+            el.style.left = (r.left + bird.x + bird.w + 5) + 'px';
+            el.style.top = (r.top + bird.y - 10) + 'px';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1300);
+        }
+
+        // ── GAME LOOP ──────────────────────────────
+        function loop() {
+            frameCount++;
+            ctx.clearRect(0, 0, W, H);
+            drawSky();
+            drawGrid();
+
+            const now = Date.now();
+            if (gameState === 'playing' && now - lastPipe > PIPE_INTERVAL) {
+                spawnPipe();
+                lastPipe = now;
+            }
+
+            pipes = pipes.filter(p => p.x + PIPE_W > -10);
+            pipes.forEach(p => {
+                if (gameState === 'playing') p.x -= PIPE_SPEED;
+                drawPipe(p);
+                if (!p.passed && p.x + PIPE_W < bird.x) {
+                    p.passed = true;
+                    score++;
+                    document.getElementById('score-display').textContent = score;
+                    if (score >= WIN_SCORE) {
+                        triggerWin();
+                        return;
+                    }
+                }
+            });
+
+            if (gameState === 'playing') {
+                bird.vy += GRAVITY;
+                bird.y += bird.vy;
+                bird.wingPhase += 0.15;
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life -= 0.06;
+                });
+                particles = particles.filter(p => p.life > 0);
+                if (hitTest()) triggerCrash();
+            }
+
+            drawGround();
+            drawBirdSprite();
+            drawParticles();
+            raf = requestAnimationFrame(loop);
+        }
+
+        function spawnPipe() {
+            const topH = Math.random() * (H - PIPE_GAP - 140) + 60;
+            pipes.push({
+                x: W + 10,
+                topH,
+                passed: false
+            });
+        }
+
+        // ── GAME EVENTS ────────────────────────────
+        function triggerCrash() {
+            if (gameState !== 'playing') return;
+            gameState = 'dead';
+            playCrashMusic();
+            if (score > bestScore) bestScore = score;
+            document.getElementById('best-display').textContent = 'BEST: ' + bestScore;
+            document.getElementById('crash-score-text').textContent = 'Score: ' + score;
+            document.getElementById('crashOverlay').classList.remove('hidden');
+            const w = document.getElementById('game-wrapper');
+            w.classList.add('shake');
+            setTimeout(() => w.classList.remove('shake'), 500);
+        }
+
+        function triggerWin() {
+            if (gameState === 'won') return;
+            gameState = 'won';
+            playWinMusic();
+            if (score > bestScore) bestScore = score;
+            document.getElementById('best-display').textContent = 'BEST: ' + bestScore;
+            document.getElementById('win-score-text').textContent = 'Score: ' + score;
+            document.getElementById('winOverlay').classList.remove('hidden');
+            spawnConfetti();
+        }
+
+        function startGame() {
+            hideOverlays();
+            score = 0;
+            pipes = [];
+            particles = [];
+            frameCount = 0;
+            lastPipe = 0;
+            document.getElementById('score-display').textContent = '0';
+            initBird();
+            gameState = 'playing';
+            playFlyingMusic();
+            if (raf) cancelAnimationFrame(raf);
+            loop();
+        }
+
+        function hideOverlays() {
+            ['startOverlay', 'crashOverlay', 'winOverlay'].forEach(id =>
+                document.getElementById(id).classList.add('hidden'));
+        }
+
+        function initBird() {
+            bird = {
+                x: 90,
+                y: H / 2,
+                vy: 0,
+                w: 40,
+                h: 32,
+                angle: 0,
+                wingPhase: 0
+            };
+        }
+
+        // ── INPUT ──────────────────────────────────
+        function flap() {
+            if (gameState === 'idle') {
+                startGame();
+                return;
+            }
+            if (gameState !== 'playing') return;
+            bird.vy = FLAP_POWER;
+            spawnFlap();
+            spawnNote();
+        }
+        document.addEventListener('keydown', e => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                e.preventDefault();
+                flap();
+            }
+        });
+        canvas.addEventListener('click', flap);
+        canvas.addEventListener('touchstart', e => {
+            e.preventDefault();
+            flap();
+        }, {
+            passive: false
+        });
+
+        // ── BOOT ───────────────────────────────────
+        (async function boot() {
+            await loadAllAssets();
+            buildPillarCanvases(); // ← build tiling canvases once image is ready
+            initBird();
+            loop();
+        })();
+    </script>
+</body>
+
+</html>
